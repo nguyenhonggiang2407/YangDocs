@@ -20,9 +20,9 @@ class UploadLimitMiddleware:
         limit = MAX_BYTES + 64 * 1024  # multipart headers and boundary
         lengths = [value for name, value in scope["headers"] if name == b"content-length"]
         if len(lengths) > 1 or (lengths and not lengths[0].isdigit()):
-            return await JSONResponse(
-                {"detail": "Content-Length không hợp lệ."}, status_code=400
-            )(scope, receive, send)
+            return await JSONResponse({"detail": "Content-Length không hợp lệ."}, status_code=400)(
+                scope, receive, send
+            )
         # Compare bounded decimal strings before converting to avoid huge integer inputs.
         digits = (lengths[0].lstrip(b"0") or b"0") if lengths else b"0"
         length = limit + 1 if len(digits) > len(str(limit)) else int(digits)
