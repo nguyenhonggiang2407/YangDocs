@@ -22,6 +22,7 @@ class SearchInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=2, max_length=200)
     favorites: bool = False
+    document_id: str | None = Field(default=None, min_length=24, max_length=24)
 
     @field_validator("query")
     @classmethod
@@ -182,11 +183,15 @@ def create_app(database: Path | None = None) -> FastAPI:
 
     @app.post("/api/search")
     def search(payload: SearchInput, request: Request):
-        return workflow.present(request.state.session["id"], payload.query, payload.favorites)
+        return workflow.present(
+            request.state.session["id"], payload.query, payload.favorites, payload.document_id
+        )
 
     @app.post("/api/export")
     def export(payload: SearchInput, request: Request):
-        result = workflow.present(request.state.session["id"], payload.query, payload.favorites)
+        result = workflow.present(
+            request.state.session["id"], payload.query, payload.favorites, payload.document_id
+        )
         if not result["hits"]:
             raise HTTPException(404, "Chưa có kết quả để xuất.")
         lines = [

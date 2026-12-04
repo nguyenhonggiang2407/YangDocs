@@ -25,6 +25,7 @@ Python 3.12 · FastAPI · SQLite FTS5 · Vanilla JavaScript
 - Tìm kiếm tiếng Việt có dấu hoặc không dấu, bao gồm `đ` → `d`, với xếp hạng theo độ phủ từ khóa và BM25.
 - Mỗi kết quả là **đoạn trích nguyên văn** có tên tài liệu và số trang. Mở trang nguồn để kiểm tra hoặc xuất ghi chú `.md` kèm trích dẫn.
 - Ghim tài liệu, lọc thư viện theo định dạng, xóa đồng thời văn bản và chỉ mục.
+- Giới hạn tìm kiếm và xuất ghi chú trong một tài liệu đã chọn; kết hợp được với chế độ đã ghim.
 - Workspace riêng theo cookie trình duyệt, giữ trong 7 ngày. Mọi thao tác tài liệu đều kiểm tra quyền sở hữu.
 - Giao diện tiếng Việt trên desktop và mobile, điều khiển bằng bàn phím, trạng thái trống/lỗi/đang xử lý.
 - Bộ 3 tài liệu mẫu giả lập, thêm bằng nút trong ứng dụng, không tự đưa dữ liệu vào mọi workspace.
@@ -106,7 +107,7 @@ header `X-CSRF-Token` cho các yêu cầu ghi và tìm kiếm. Các API khác y�
 | PATCH | `/api/documents/{id}` | `{"favorite": true}` |
 | DELETE | `/api/documents/{id}` | Xóa tài liệu và chỉ mục |
 | GET | `/api/documents/{id}/pages/{number}` | Văn bản trang nguồn |
-| POST | `/api/search` | `{"query":"lam viec tu xa","favorites":false}` |
+| POST | `/api/search` | `{"query":"lam viec tu xa","favorites":false,"document_id":null}` |
 | POST | `/api/export` | Cùng payload tìm kiếm, tải Markdown |
 | POST | `/api/demo` | Thêm bộ tài liệu mẫu vào workspace hiện tại |
 | GET | `/health` | Health check không tiết lộ dữ liệu |
