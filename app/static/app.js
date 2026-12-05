@@ -110,6 +110,10 @@ function renderDocuments() {
 async function refresh() {
   const result = await api("/api/documents");
   state.documents = result.documents;
+  const scope = $("#search-scope");
+  const selected = scope.value;
+  scope.replaceChildren(new Option("Toàn bộ thư viện", ""), ...state.documents.map(doc => new Option(doc.name, doc.id)));
+  scope.value = state.documents.some(doc => doc.id === selected) ? selected : "";
   $("#stat-documents").textContent = result.stats.documents;
   $("#stat-pages").textContent = result.stats.pages;
   $("#stat-favorites").textContent = result.stats.favorites;
@@ -179,9 +183,10 @@ async function search(query) {
   const button = $("#search-form button");
   $("#search-input").value = query;
   button.disabled = true;
+  $("#export-results").disabled = true;
   $("#results").setAttribute("aria-busy", "true");
   try {
-    const result = await api("/api/search", { method: "POST", body: JSON.stringify({ query, favorites: state.favorites }) });
+    const result = await api("/api/search", { method: "POST", body: JSON.stringify({ query, favorites: state.favorites, document_id: $("#search-scope").value || null }) });
     if (sequence !== searchSequence) return;
     state.results = result;
     renderResults(result);
@@ -226,6 +231,10 @@ function setView(favorites) {
 $("#library-view").addEventListener("click", () => setView(false));
 $("#favorites-view").addEventListener("click", () => setView(true));
 $("#file-filter").addEventListener("change", renderDocuments);
+$("#search-scope").addEventListener("change", () => {
+  const query = $("#search-input").value.trim();
+  if (query.length >= 2) perform(() => search(query));
+});
 $("#sample-sidebar").addEventListener("click", loadDemo);
 $("#open-upload").addEventListener("click", () => {
   $("#upload-message").textContent = "";
@@ -299,7 +308,7 @@ $("#export-results").addEventListener("click", () => perform(async () => {
   const response = await fetch("/api/export", {
     method: "POST", credentials: "same-origin",
     headers: { "X-CSRF-Token": state.csrf, "Content-Type": "application/json" },
-    body: JSON.stringify({ query: state.results.query, favorites: state.favorites }),
+    body: JSON.stringify({ query: state.results.query, favorites: state.results.favorites, document_id: state.results.document_id }),
   });
   if (!response.ok) throw new Error("Không xuất được ghi chú. Hãy thử tìm kiếm lại.");
   const url = URL.createObjectURL(await response.blob());
