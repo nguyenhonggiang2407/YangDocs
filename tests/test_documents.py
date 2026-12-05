@@ -237,3 +237,44 @@ def test_scoped_search_and_export_never_cross_document_or_workspace(app, client)
     assert client.post("/api/search", json=payload).json()["hits"] == []
     hits = client.post("/api/search", json={"query": "backend"}).json()["hits"]
     assert {hit["document_id"] for hit in hits} == {second["id"]}
+
+
+
+@pytest.mark.parametrize("length", ["-1", "+1", "1_000", "1, 2", ""])
+def test_malformed_upload_content_length_rejected(client, length):
+    response = client.post(
+        "/api/documents",
+        content=b"",
+        headers={
+            "content-type": "multipart/form-data; boundary=test",
+            "content-length": length,
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Content-Length không hợp lệ."
+
+
+def test_duplicate_upload_content_length_rejected(client):
+    response = client.post(
+        "/api/documents",
+        content=b"",
+        headers=[
+            ("content-type", "multipart/form-data; boundary=test"),
+            ("content-length", "0"),
+            ("content-length", "0"),
+        ],
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Content-Length không hợp lệ."
+
+
+def test_oversized_decimal_length_rejected_before_parsing(client):
+    response = client.post(
+        "/api/documents",
+        content=b"",
+        headers={
+            "content-type": "multipart/form-data; boundary=test",
+            "content-length": "9" * 5000,
+        },
+    )
+    assert response.status_code == 413
