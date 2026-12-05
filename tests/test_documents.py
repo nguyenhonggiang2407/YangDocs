@@ -239,7 +239,6 @@ def test_scoped_search_and_export_never_cross_document_or_workspace(app, client)
     assert {hit["document_id"] for hit in hits} == {second["id"]}
 
 
-
 @pytest.mark.parametrize("length", ["-1", "+1", "1_000", "1, 2", ""])
 def test_malformed_upload_content_length_rejected(client, length):
     response = client.post(
