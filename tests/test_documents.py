@@ -219,6 +219,26 @@ def test_private_db_and_examples_are_not_served(client):
     assert client.get("/examples/Remote-work.md").status_code == 404
 
 
+def test_scoped_search_and_export_never_cross_document_or_workspace(app, client):
+    first = upload(client, "Python backend alpha", "First.md").json()
+    second = upload(client, "Python backend beta", "Second.md").json()
+    payload = {"query": "backend", "document_id": first["id"]}
+    hits = client.post("/api/search", json=payload).json()["hits"]
+    assert {hit["document_id"] for hit in hits} == {first["id"]}
+    exported = client.post("/api/export", json=payload)
+    assert exported.status_code == 200
+    assert "First.md" in exported.text and "Second.md" not in exported.text
+    assert client.post("/api/search", json={**payload, "favorites": True}).json()["hits"] == []
+    with TestClient(app) as other:
+        other.headers["x-csrf-token"] = other.get("/api/session").json()["csrf"]
+        assert other.post("/api/search", json=payload).json()["hits"] == []
+        assert other.post("/api/export", json=payload).status_code == 404
+    assert client.delete(f"/api/documents/{first['id']}").status_code == 204
+    assert client.post("/api/search", json=payload).json()["hits"] == []
+    hits = client.post("/api/search", json={"query": "backend"}).json()["hits"]
+    assert {hit["document_id"] for hit in hits} == {second["id"]}
+
+
 @pytest.mark.parametrize("length", ["-1", "+1", "1_000", "1, 2", ""])
 def test_malformed_upload_content_length_rejected(client, length):
     response = client.post(

@@ -171,7 +171,9 @@ class DocumentWorkflow:
             )
         return self.store.document(owner, document_id)
 
-    def retrieve(self, owner: str, query: str, favorites: bool = False):
+    def retrieve(
+        self, owner: str, query: str, favorites: bool = False, document_id: str | None = None
+    ):
         terms = query_terms(query)
         if not terms:
             raise DocumentError(
@@ -185,8 +187,8 @@ class DocumentWorkflow:
                 "bm25(chunks_fts) AS rank FROM chunks_fts "
                 "JOIN chunks c ON c.id=chunks_fts.rowid JOIN documents d ON d.id=c.document_id "
                 "WHERE chunks_fts MATCH ? AND d.owner=? AND (?=0 OR d.favorite=1) "
-                "ORDER BY rank LIMIT 64",
-                (expression, owner, int(favorites)),
+                "AND (? IS NULL OR d.id=?) ORDER BY rank LIMIT 64",
+                (expression, owner, int(favorites), document_id, document_id),
             ).fetchall()
         # Prefer coverage of distinct query terms, then SQLite's BM25 ranking.
         hits = [dict(row) for row in rows]
@@ -218,10 +220,14 @@ class DocumentWorkflow:
                 break
         return selected
 
-    def present(self, owner: str, query: str, favorites: bool = False):
-        hits = self.retrieve(owner, query, favorites)
+    def present(
+        self, owner: str, query: str, favorites: bool = False, document_id: str | None = None
+    ):
+        hits = self.retrieve(owner, query, favorites, document_id)
         return {
             "query": query,
+            "favorites": favorites,
+            "document_id": document_id,
             "mode": "extractive",
             "terms": query_terms(query),
             "hits": [{**hit, "citation": i} for i, hit in enumerate(hits, 1)],

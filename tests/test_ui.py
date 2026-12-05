@@ -174,3 +174,28 @@ def test_ui_error_empty_query_and_filter(browser, server):
     expect(page.locator("#upload-message")).to_contain_text("không phải PDF hợp lệ")
     assert page.locator(".document-card").count() == 3
     context.close()
+
+
+def test_document_scope_and_export(browser, server, tmp_path):
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    page = context.new_page()
+    page.goto(server)
+    page.get_by_role("button", name="Thử bộ tài liệu mẫu", exact=True).click()
+    expect(page.locator(".document-card")).to_have_count(3)
+    scope = page.get_by_label("Phạm vi tìm kiếm")
+    scope.select_option(label="Remote-work.md")
+    page.get_by_label("Từ khóa tìm kiếm").fill("lam viec tu xa")
+    page.get_by_role("button", name="Tìm kiếm", exact=True).click()
+    expect(page.locator(".result-card").first).to_contain_text("Remote-work.md")
+    assert all(
+        "Remote-work.md" in text for text in page.locator(".result-source").all_text_contents()
+    )
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Xuất ghi chú").click()
+    target = tmp_path / "scoped.md"
+    download.value.save_as(target)
+    assert "Remote-work.md" in target.read_text(encoding="utf-8")
+    scope.select_option(label="Toàn bộ thư viện")
+    expect(page.locator(".result-card").first).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    context.close()
